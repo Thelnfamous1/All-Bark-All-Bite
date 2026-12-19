@@ -38,6 +38,9 @@ public class ABABConfig {
     public static ForgeConfigSpec.IntValue wolfTargetDetectionDistance;
     public static ForgeConfigSpec.IntValue wolfTrustIncrement;
     public static ForgeConfigSpec.IntValue wolfTrustDecrement;
+    public static ForgeConfigSpec.BooleanValue wolfHowlSoundEnabled;
+    public static ForgeConfigSpec.DoubleValue wolfHowlVolume;
+    public static ForgeConfigSpec.DoubleValue wolfHowlPitchMultiplier;
 
     private static void setupCommonConfig(ForgeConfigSpec.Builder builder) {
         createConfigCategory(builder, " This category holds configs that uses numbers.", "Numeric Config Options", b -> {
@@ -108,10 +111,27 @@ public class ABABConfig {
                             "Setting this to 0 effectively disables the feature.")
                     .defineInRange("wolf_trust_increment", 5, 0, 1024);
         });
+
+        createConfigCategory(builder, " This category holds configs related to sounds.", "Sound Config Options", b -> {
+            wolfHowlSoundEnabled = b
+                    .comment("""
+                            Determines whether Wolves and Dogs play the howl sound.
+                            Setting this to false only mutes the sound; the howl still happens as far as pack behavior is concerned.""")
+                    .define("wolf_howl_sound_enabled", true);
+            wolfHowlVolume = b
+                    .comment("""
+                            Determines the volume of the howl sound. Vanilla sounds use 1.0; this mod originally used 4.0, which carries much further.
+                            Setting this to 0 effectively mutes the howl.""")
+                    .defineInRange("wolf_howl_volume", 1.0D, 0.0D, 16.0D);
+            wolfHowlPitchMultiplier = b
+                    .comment("""
+                            Multiplier applied to the pitch of the howl sound. Values below 1.0 make it deeper, values above 1.0 make it higher.
+                            Setting this to 1.0 leaves it unchanged.""")
+                    .defineInRange("wolf_howl_pitch_multiplier", 1.0D, 0.5D, 2.0D);
+        });
     }
 
     public static ForgeConfigSpec.DoubleValue wolfRenderSizeScale;
-    public static ForgeConfigSpec.BooleanValue wolfRenderingChanges;
 
     private static void setupClientConfig(ForgeConfigSpec.Builder builder) {
         createConfigCategory(builder, " This category holds configs that uses numbers.", "Numeric Config Options", b -> {
@@ -122,20 +142,10 @@ public class ABABConfig {
                             Note: This value will be multiplied by the server-side "wolf_hitbox_size_scale" setting for logical consistency.""")
                     .defineInRange("wolf_render_size_scale", 1.0D, 1.0D, 1024.0D);
         });
-        createConfigCategory(builder, " This category holds configs that uses booleans.", "Boolean Config Options", b -> {
-            wolfRenderingChanges = b
-                    .comment("""
-                            Toggles the rendering changes of the Wolf.
-                            If set to true, the Wolf's model and animations will be changed by this mod.
-                            If set to false, the Wolf's model and animations will not be changed by this mod.""")
-                    .define("wolf_rendering_changes", true);
-
-        });
     }
     public static ForgeConfigSpec.ConfigValue<List<? extends Integer>> houndmasterRaidWaveCounts;
     public static ForgeConfigSpec.ConfigValue<List<? extends String>> dogTemplatePoolTargets;
     public static ForgeConfigSpec.ConfigValue<List<? extends String>> kennelTemplatePoolTargets;
-    public static ForgeConfigSpec.BooleanValue wolfGameplayChanges;
 
     private static void setupServerConfig(ForgeConfigSpec.Builder builder) {
         createConfigCategory(builder, " This category holds configs that uses lists.", "List Config Options", b -> {
@@ -157,15 +167,6 @@ public class ABABConfig {
                             Making this empty prevents the kennel structure from being injected into any structure template pools.""")
                     .defineListAllowEmpty(List.of("kennel_template_pool_targets"), () ->
                             List.of(new ResourceLocation("minecraft:pillager_outpost/features").toString()), waveCount -> waveCount instanceof String);
-
-        });
-        createConfigCategory(builder, " This category holds configs that uses booleans.", "Boolean Config Options", b -> {
-            wolfGameplayChanges = b
-                    .comment("""
-                            Toggles the gameplay changes of the Wolf.
-                            If set to true, the Wolf's hitbox, AI and stats will be changed by this mod.
-                            If set to false, the Wolf's hitbox, AI and stats will not be changed by this mod.""")
-                    .define("wolf_gameplay_changes", true);
 
         });
     }
