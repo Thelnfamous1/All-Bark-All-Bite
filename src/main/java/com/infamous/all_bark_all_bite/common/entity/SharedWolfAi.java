@@ -78,7 +78,6 @@ public class SharedWolfAi {
     public static final int BABY_POUNCE_DISTANCE = 4;
     public static final int BABY_POUNCE_HEIGHT = 2;
     public static final float LONG_JUMPING_SCALE = 0.7F;
-    private static final int HOWL_VOLUME = 4;
     public static final int EAT_COOLDOWN = MiscUtil.seconds(30);
     public static final long DIG_DURATION = 100L;
     public static final int DEFAULT_LISTENER_RANGE = 64;
@@ -206,7 +205,11 @@ public class SharedWolfAi {
     }
 
     public static void howl(LivingEntity wolf){
-        wolf.playSound(SoundEvents.WOLF_HOWL, HOWL_VOLUME, wolf.getVoicePitch());
+        float volume = ABABConfig.wolfHowlVolume.get().floatValue();
+        if (ABABConfig.wolfHowlSoundEnabled.get() && volume > 0.0F) {
+            float pitch = wolf.getVoicePitch() * ABABConfig.wolfHowlPitchMultiplier.get().floatValue();
+            wolf.playSound(SoundEvents.WOLF_HOWL, volume, pitch);
+        }
         wolf.gameEvent(ABABGameEvents.ENTITY_HOWL.get());
     }
 

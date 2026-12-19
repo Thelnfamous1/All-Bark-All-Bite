@@ -38,6 +38,9 @@ public class ABABConfig {
     public static ForgeConfigSpec.IntValue wolfTargetDetectionDistance;
     public static ForgeConfigSpec.IntValue wolfTrustIncrement;
     public static ForgeConfigSpec.IntValue wolfTrustDecrement;
+    public static ForgeConfigSpec.BooleanValue wolfHowlSoundEnabled;
+    public static ForgeConfigSpec.DoubleValue wolfHowlVolume;
+    public static ForgeConfigSpec.DoubleValue wolfHowlPitchMultiplier;
 
     private static void setupCommonConfig(ForgeConfigSpec.Builder builder) {
         createConfigCategory(builder, " This category holds configs that uses numbers.", "Numeric Config Options", b -> {
@@ -107,6 +110,24 @@ public class ABABConfig {
                     .comment("Determines how much the trust level of a trusting Wolf can increase by after being given a wolf-liked item.\n" +
                             "Setting this to 0 effectively disables the feature.")
                     .defineInRange("wolf_trust_increment", 5, 0, 1024);
+        });
+
+        createConfigCategory(builder, " This category holds configs related to sounds.", "Sound Config Options", b -> {
+            wolfHowlSoundEnabled = b
+                    .comment("""
+                            Determines whether Wolves and Dogs play the howl sound.
+                            Setting this to false only mutes the sound; the howl still happens as far as pack behavior is concerned.""")
+                    .define("wolf_howl_sound_enabled", true);
+            wolfHowlVolume = b
+                    .comment("""
+                            Determines the volume of the howl sound. Vanilla sounds use 1.0; this mod originally used 4.0, which carries much further.
+                            Setting this to 0 effectively mutes the howl.""")
+                    .defineInRange("wolf_howl_volume", 1.0D, 0.0D, 16.0D);
+            wolfHowlPitchMultiplier = b
+                    .comment("""
+                            Multiplier applied to the pitch of the howl sound. Values below 1.0 make it deeper, values above 1.0 make it higher.
+                            Setting this to 1.0 leaves it unchanged.""")
+                    .defineInRange("wolf_howl_pitch_multiplier", 1.0D, 0.5D, 2.0D);
         });
     }
 
