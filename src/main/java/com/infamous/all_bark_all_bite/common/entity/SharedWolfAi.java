@@ -21,7 +21,10 @@ import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.Brain;
-import net.minecraft.world.entity.ai.behavior.*;
+import net.minecraft.world.entity.ai.behavior.BehaviorUtils;
+import net.minecraft.world.entity.ai.behavior.BlockPosTracker;
+import net.minecraft.world.entity.ai.behavior.GoToWantedItem;
+import net.minecraft.world.entity.ai.behavior.PositionTracker;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.sensing.Sensor;
 import net.minecraft.world.entity.animal.Animal;
@@ -78,7 +81,6 @@ public class SharedWolfAi {
     public static final int BABY_POUNCE_DISTANCE = 4;
     public static final int BABY_POUNCE_HEIGHT = 2;
     public static final float LONG_JUMPING_SCALE = 0.7F;
-    private static final int HOWL_VOLUME = 4;
     public static final int EAT_COOLDOWN = MiscUtil.seconds(30);
     public static final long DIG_DURATION = 100L;
     public static final int DEFAULT_LISTENER_RANGE = 64;
@@ -152,7 +154,7 @@ public class SharedWolfAi {
 
     public static void reactToAttack(Wolf wolf, LivingEntity attacker) {
         if (wolf.isBaby()) {
-            GenericAi.setAvoidTarget(wolf, attacker, RETREAT_DURATION.sample(wolf.level().random));
+            GenericAi.setAvoidTarget(wolf, attacker, RETREAT_DURATION.sample(wolf.level.random));
             if (Sensor.isEntityAttackableIgnoringLineOfSight(wolf, attacker)) {
                 AngerAi.broadcastAngerTarget(GenericAi.getNearbyAdults(wolf).stream()
                         .filter(w -> wantsToRetaliate(w, attacker))
@@ -171,7 +173,7 @@ public class SharedWolfAi {
     }
 
     public static boolean canSleep(Wolf wolf, boolean nocturnal) {
-        return nocturnal ? wolf.level().isDay() : wolf.level().isNight()
+        return nocturnal ? wolf.level.isDay() : wolf.level.isNight()
                 && hasShelter(wolf)
                 && !isAlert(wolf)
                 && !wolf.isInPowderSnow;
@@ -182,7 +184,7 @@ public class SharedWolfAi {
     }
 
     public static void followHowl(Wolf wolf, BlockPos blockPos) {
-        GlobalPos howlPos = GlobalPos.of(wolf.level().dimension(), blockPos);
+        GlobalPos howlPos = GlobalPos.of(wolf.getLevel().dimension(), blockPos);
         wolf.getBrain().setMemory(MemoryModuleType.LOOK_TARGET, new BlockPosTracker(blockPos));
         wolf.getBrain().setMemoryWithExpiry(ABABMemoryModuleTypes.HOWL_LOCATION.get(), howlPos, HOWL_EXPIRE_TIME);
         wolf.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
@@ -193,7 +195,7 @@ public class SharedWolfAi {
         Optional<GlobalPos> howlLocation = getHowlLocation(wolf);
         if (howlLocation.isPresent()) {
             GlobalPos globalPos = howlLocation.get();
-            if (wolf.level().dimension() == globalPos.dimension()) {
+            if (wolf.getLevel().dimension() == globalPos.dimension()) {
                 return Optional.of(new BlockPosTracker(globalPos.pos()));
             }
             brain.eraseMemory(ABABMemoryModuleTypes.HOWL_LOCATION.get());
@@ -206,7 +208,11 @@ public class SharedWolfAi {
     }
 
     public static void howl(LivingEntity wolf){
-        wolf.playSound(SoundEvents.WOLF_HOWL, HOWL_VOLUME, wolf.getVoicePitch());
+        float volume = ABABConfig.wolfHowlVolume.get().floatValue();
+        if (ABABConfig.wolfHowlSoundEnabled.get() && volume > 0.0F) {
+            float pitch = wolf.getVoicePitch() * ABABConfig.wolfHowlPitchMultiplier.get().floatValue();
+            wolf.playSound(SoundEvents.WOLF_HOWL, volume, pitch);
+        }
         wolf.gameEvent(ABABGameEvents.ENTITY_HOWL.get());
     }
 
@@ -250,8 +256,8 @@ public class SharedWolfAi {
     }
 
     public static boolean hasShelter(Wolf wolf) {
-        BlockPos topOfBodyPos = BlockPos.containing(wolf.getX(), wolf.getBoundingBox().maxY, wolf.getZ());
-        return MoveToNonSkySeeingSpot.hasBlocksAbove(wolf.level(), wolf, topOfBodyPos);
+        BlockPos topOfBodyPos = new BlockPos(wolf.getX(), wolf.getBoundingBox().maxY, wolf.getZ());
+        return MoveToNonSkySeeingSpot.hasBlocksAbove(wolf.level, wolf, topOfBodyPos);
     }
 
     public static boolean canDefendOwner(Wolf tamableAnimal){
@@ -275,12 +281,12 @@ public class SharedWolfAi {
     }
 
     private static void spitOutItem(LivingEntity livingEntity, ItemStack itemStack) {
-        if (!itemStack.isEmpty() && !livingEntity.level().isClientSide) {
-            ItemEntity itemEntity = new ItemEntity(livingEntity.level(), livingEntity.getX() + livingEntity.getLookAngle().x, livingEntity.getY() + 1.0D, livingEntity.getZ() + livingEntity.getLookAngle().z, itemStack);
+        if (!itemStack.isEmpty() && !livingEntity.level.isClientSide) {
+            ItemEntity itemEntity = new ItemEntity(livingEntity.level, livingEntity.getX() + livingEntity.getLookAngle().x, livingEntity.getY() + 1.0D, livingEntity.getZ() + livingEntity.getLookAngle().z, itemStack);
             itemEntity.setDefaultPickUpDelay();
             itemEntity.setThrower(livingEntity.getUUID());
             AiUtil.playSoundEvent(livingEntity, SoundEvents.FOX_SPIT);
-            livingEntity.level().addFreshEntity(itemEntity);
+            livingEntity.level.addFreshEntity(itemEntity);
         }
     }
 
@@ -302,8 +308,8 @@ public class SharedWolfAi {
         return livingEntity.getMainHandItem().isEmpty();
     }
 
-    public static <E extends TamableAnimal> BehaviorControl<E> createGoToWantedItem(boolean overrideWalkTarget) {
-        return GoToWantedItem.create(SharedWolfAi::isNotHoldingItem, SharedWolfAi.SPEED_MODIFIER_FETCHING, overrideWalkTarget, MAX_FETCH_DISTANCE);
+    public static <E extends TamableAnimal> GoToWantedItem<E> createGoToWantedItem(boolean overrideWalkTarget) {
+        return new GoToWantedItem<>(SharedWolfAi::isNotHoldingItem, SharedWolfAi.SPEED_MODIFIER_FETCHING, overrideWalkTarget, MAX_FETCH_DISTANCE);
     }
 
     public static boolean isAbleToPickUp(Mob mob, ItemStack stack) {
@@ -319,21 +325,21 @@ public class SharedWolfAi {
     }
 
     public static boolean wantsToFindShelter(LivingEntity livingEntity, boolean nocturnal){
-        return livingEntity.level().isThundering() || nocturnal ? livingEntity.level().isDay() : livingEntity.level().isNight();
+        return livingEntity.level.isThundering() || nocturnal ? livingEntity.level.isDay() : livingEntity.level.isNight();
     }
 
     public static boolean isInDayTime(LivingEntity livingEntity){
-        return livingEntity.level().isDay();
+        return livingEntity.level.isDay();
     }
 
     public static boolean isInNightTime(LivingEntity livingEntity){
-        return livingEntity.level().isNight();
+        return livingEntity.level.isNight();
     }
 
     public static boolean wantsToWakeUp(Wolf wolf){
         return !wolf.getBrain().isActive(Activity.REST)
                 || GenericAi.getAttackTarget(wolf).isPresent()
-                || wolf.level().isThundering()
+                || wolf.level.isThundering()
                 || wolf.isInWater();
     }
 
